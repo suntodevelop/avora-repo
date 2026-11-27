@@ -1,0 +1,1 @@
+-- Reserved legacy migration directory. The full PostgreSQL baseline follows.

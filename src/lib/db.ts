@@ -1,37 +1,15 @@
 import { PrismaClient } from "@prisma/client";
-import { mkdir, readFile, writeFile, rename } from "node:fs/promises";
-import path from "node:path";
-import { createMockData } from "./mock";
 import type { Store } from "./types";
-export const isMock = () => (process.env.DATA_MODE || "mock") === "mock";
+// Compatibility for old import tools. Runtime storage is always PostgreSQL.
+export const isMock = () => false;
 const globalDb = globalThis as unknown as {
   prisma?: PrismaClient;
   queue?: Promise<unknown>;
-  initializing?: Promise<Store>;
 };
 export function prisma() {
   return (globalDb.prisma ||= new PrismaClient());
 }
-const file = path.join(process.cwd(), "data", "mock.json");
 export async function readStore(): Promise<Store> {
-  if (isMock()) {
-    try {
-      const data = JSON.parse(await readFile(file, "utf8"));
-      return { ...data, manualChecks: data.manualChecks || [] };
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-      if (!globalDb.initializing) {
-        globalDb.initializing = (async () => {
-          const data = createMockData();
-          await saveStore(data);
-          return data;
-        })().finally(() => {
-          globalDb.initializing = undefined;
-        });
-      }
-      return globalDb.initializing;
-    }
-  }
   const [users, pages, posts, setting, manualChecks] = await Promise.all([
     prisma().user.findMany(),
     prisma().fanpage.findMany({ include: { employees: true } }),
@@ -56,23 +34,11 @@ export async function readStore(): Promise<Store> {
     },
   } as Store;
 }
-async function saveStore(data: Store) {
-  await mkdir(path.dirname(file), { recursive: true });
-  const temp = `${file}.tmp`;
-  await writeFile(temp, JSON.stringify(data, null, 2));
-  await rename(temp, file);
-}
 // Serialize local writes; PostgreSQL uses a transaction and an advisory lock across instances.
 export async function mutateStore<T>(
   fn: (store: Store) => T | Promise<T>,
 ): Promise<T> {
   const operation = async () => {
-    if (isMock()) {
-      const store = await readStore();
-      const result = await fn(store);
-      await saveStore(store);
-      return result;
-    }
     return prisma().$transaction(
       async (tx) => {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(78219201)`;

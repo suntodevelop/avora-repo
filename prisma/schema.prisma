@@ -20,6 +20,7 @@ model User {
   assignments EmployeeFanpage[]
   posts Post[]
   manualChecks ManualCheck[]
+  checkRuns CheckRun[]
   @@map("users")
 }
 model Fanpage {
@@ -64,14 +65,49 @@ model Post {
   commentsAvailable Boolean @default(true)
   comments Int @default(0)
   shares Int @default(0)
+  sharesAvailable Boolean @default(true)
   attribution String
   status String @default("pending")
   note String @default("")
+  lastCheckedAt String?
+  metrics PostMetricSnapshot[]
   fanpage Fanpage @relation(fields: [fanpageId], references: [id], onDelete: Cascade)
   employee User? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
   @@index([fanpageId, postDate])
   @@index([employeeId, postDate])
   @@map("posts")
+}
+
+model CheckRun {
+  id String @id
+  actorId String
+  actor User @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  mode String
+  status String
+  date String
+  workerPid Int?
+  cancelRequested Boolean @default(false)
+  finishRequested Boolean @default(false)
+  payload Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([actorId, createdAt])
+  @@index([date, status])
+  @@map("check_runs")
+}
+
+model PostMetricSnapshot {
+  id String @id
+  postId String
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  runId String
+  likes Int?
+  comments Int?
+  shares Int?
+  capturedAt DateTime
+  @@unique([runId, postId])
+  @@index([postId, capturedAt])
+  @@map("post_metric_snapshots")
 }
 model Setting {
   id String @id @default("main")
