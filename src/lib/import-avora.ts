@@ -57,10 +57,6 @@ export function importAvora(store: Store, workbook: SourceWorkbook) {
     invalidLinks = 0,
     totalPosts = 0,
     unknownCounts = 0;
-  // Existing seeded employees retain access to their demo Pages as Staff.
-  for (const user of store.users)
-    if (user.role === "user" && /^nv\d@media\.local$/.test(user.email))
-      user.role = "staff";
   for (const row of sheet.rows.filter((row) => row.row >= 5)) {
     const name = clean(cell("B", row.row)?.value || "");
     const employeeName = clean(cell("A", row.row, true)?.value || "");
@@ -81,7 +77,7 @@ export function importAvora(store: Store, workbook: SourceWorkbook) {
         id: staffId,
         name: employeeName,
         email: `${slug(employeeName)}@avora.local`,
-        role: "staff",
+        role: "user",
         passwordHash: hashPassword("Avora@12345"),
         facebookName: "",
         facebookUrl: "",

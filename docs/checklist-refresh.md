@@ -16,7 +16,7 @@ The importer matches Facebook identity first, then an unambiguous display name.
 It never matches by spreadsheet row number. Existing Page IDs, credentials,
 user profiles, posts and historical checks are retained. Valid new links update
 the directory. Blank or invalid links preserve any existing link; ambiguous
-names are listed for review rather than guessed. New Staff use the existing
+names are listed for review rather than guessed. New employees receive the User role using the existing
 local import onboarding convention and can be managed in the Admin user screen.
 
 Assignments in the checklist replace assignments for the matched Page. Old
@@ -25,10 +25,9 @@ by the new checklist. Their records and history remain visible to Admin.
 Ambiguous Page records retain their previous assignments pending clarification.
 Manually created unrelated Pages are preserved.
 
-Local JSON mode creates `data/backups/before-checklist-refresh-*.json` before
-applying changes. The result and unresolved rows are saved in
+The result and unresolved rows are saved in
 `data/import/checklist-refresh-result.json`. These files, the input workbook,
-database contents and credentials are excluded from Git. PostgreSQL mode uses
+database contents and credentials are excluded from Git. PostgreSQL uses
 the application's transactional store mutation; database backup is managed
 separately by the database operator.
 

@@ -57,7 +57,7 @@ const blank: Edit = {
   type: "page",
   name: "",
   email: "",
-  role: "staff",
+  role: "user",
   password: "",
   facebookName: "",
   facebookUrl: "",
@@ -77,11 +77,13 @@ export default function Management({
   run,
   busy,
   view = "pages",
+  onCheck,
 }: {
   data: Snapshot;
   run: (body: unknown) => Promise<boolean>;
   busy: boolean;
   view?: "pages" | "users";
+  onCheck?: (employee?: string, page?: string) => void;
 }) {
   const searchParams = useSearchParams();
   const admin = data.viewer.role === "admin";
@@ -303,7 +305,7 @@ export default function Management({
                   >
                     <option value="">Tất cả nhân viên</option>
                     {data.users
-                      .filter((user) => user.role !== "user")
+                      .filter((user) => user.role === "user")
                       .map((user) => (
                         <option key={user.id} value={user.id}>
                           {user.name}
@@ -379,7 +381,7 @@ export default function Management({
                       </td>
                       <td>
                         <span
-                          className={`status ${user.role === "admin" ? "approved" : user.role === "staff" ? "staff-status" : "pending"}`}
+                          className={`status ${user.role === "admin" ? "approved" : "staff-status"}`}
                         >
                           {roleLabel(user.role)}
                         </span>
@@ -476,6 +478,18 @@ export default function Management({
                               <strong>{group.name}</strong>
                               <small>{group.pages.length} Fanpage</small>
                             </button>
+                            {admin &&
+                              onCheck &&
+                              group.pages[0]?.employeeIds.length === 1 && (
+                                <button
+                                  className="btn"
+                                  onClick={() =>
+                                    onCheck(group.pages[0].employeeIds[0])
+                                  }
+                                >
+                                  Check Fanpage nhân viên
+                                </button>
+                              )}
                           </td>
                         </tr>
                         {!collapsed.has(group.id) &&
@@ -532,6 +546,17 @@ export default function Management({
                               </td>
                               <td data-label="Thao tác">
                                 <div className="row-actions">
+                                  {admin && onCheck && (
+                                    <button
+                                      className="btn"
+                                      aria-label={`Check Fanpage ${page.name}`}
+                                      onClick={() =>
+                                        onCheck(undefined, page.id)
+                                      }
+                                    >
+                                      Check Page
+                                    </button>
+                                  )}
                                   <button
                                     className="icon-btn"
                                     aria-label={`Sửa Fanpage ${page.name}`}
@@ -620,15 +645,11 @@ export default function Management({
               <p>Quản lý toàn bộ tài khoản, Fanpage, dữ liệu và cấu hình.</p>
             </div>
             <div>
-              <strong>Staff</strong>
+              <strong>User · Nhân viên</strong>
               <p>
                 Thêm, sửa, xóa Fanpage được giao. Không thay đổi quyền hoặc nhân
                 viên phụ trách.
               </p>
-            </div>
-            <div>
-              <strong>User</strong>
-              <p>Chỉ xem tên nhân viên và tổng số bài của mọi người.</p>
             </div>
           </div>
           <div className="setting-row">
@@ -702,10 +723,7 @@ export default function Management({
                         })
                       }
                     >
-                      <option value="staff">
-                        Staff · CRUD Fanpage của mình
-                      </option>
-                      <option value="user">User · Chỉ xem tổng số bài</option>
+                      <option value="user">User · CRUD Fanpage của mình</option>
                       <option value="admin">Admin · Quản lý tất cả</option>
                     </Select>
                   </label>
@@ -804,7 +822,7 @@ export default function Management({
                       <label>Nhân viên phụ trách</label>
                       <div className="checkbox-list">
                         {data.users
-                          .filter((user) => user.role !== "user")
+                          .filter((user) => user.role === "user")
                           .map((user) => (
                             <label key={user.id}>
                               <input

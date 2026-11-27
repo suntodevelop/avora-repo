@@ -21,11 +21,9 @@ import ProfileDialog, { Avatar } from "./profile-dialog";
 export const roleLabel = (role?: string) =>
   role === "admin"
     ? "Admin · Quản trị viên"
-    : role === "staff"
-      ? "Staff · Nhân viên"
-      : role === "user"
-        ? "User · Chỉ xem tổng số bài"
-        : "Đang tải…";
+    : role === "user"
+      ? "User · Nhân viên"
+      : "Đang tải…";
 export default function AppShell({
   viewer,
   children,
@@ -51,7 +49,7 @@ export default function AppShell({
     [notice, setNotice] = useState("");
   const menuRoot = useRef<HTMLDivElement>(null);
   useEffect(() => setIdentity(viewer), [viewer]);
-  const manager = viewer?.role === "admin" || viewer?.role === "staff",
+  const manager = viewer?.role === "admin" || viewer?.role === "user",
     displayUser = identity || viewer;
   useEffect(() => {
     try {
@@ -73,7 +71,7 @@ export default function AppShell({
   }, [pathname]);
   useEffect(() => {
     if (viewer?.role)
-      document.title = `AVORA MEDIA - ${viewer.role === "admin" ? "Admin" : viewer.role === "staff" ? "Staff" : "User"}`;
+      document.title = `AVORA MEDIA - ${viewer.role === "admin" ? "Admin" : "User"}`;
   }, [viewer?.role, section]);
   useEffect(() => {
     if (!menu) return;
@@ -106,7 +104,7 @@ export default function AppShell({
         ? "Bài viết"
         : section === "users"
           ? "Quản lý User"
-          : "Quản lý bài đăng";
+          : "Quản lý Fanpage";
   return (
     <div
       data-testid="workspace-shell"
@@ -150,23 +148,23 @@ export default function AppShell({
           {manager && (
             <Link
               href="/posts"
-              title="Bài viết"
-              aria-label="Bài viết"
+              title="Quản lý bài đăng"
+              aria-label="Quản lý bài đăng"
               className={section === "posts" ? "active" : ""}
             >
               <FileText size={20} />
-              <span>Bài viết</span>
+              <span>Quản lý bài đăng</span>
             </Link>
           )}
           {manager && (
             <Link
               href={viewer?.role === "admin" ? "/admin" : "/staff"}
-              title="Quản lý bài đăng"
-              aria-label="Quản lý bài đăng"
+              title="Quản lý Fanpage"
+              aria-label="Quản lý Fanpage"
               className={["admin", "staff"].includes(section) ? "active" : ""}
             >
               <Settings2 size={20} />
-              <span>Quản lý bài đăng</span>
+              <span>Quản lý Fanpage</span>
             </Link>
           )}
           {viewer?.role === "admin" && (
@@ -188,9 +186,7 @@ export default function AppShell({
             <p>
               {viewer?.role === "admin"
                 ? "Quản lý nhân sự, Fanpage và số liệu toàn công ty."
-                : viewer?.role === "staff"
-                  ? "Quản lý Fanpage được giao và theo dõi nội dung."
-                  : "Xem tổng số bài của mọi người trong công ty."}
+                : "Quản lý Fanpage của mình và theo dõi nội dung cá nhân."}
             </p>
           </div>
           <div className="sidebar-identity">
@@ -229,8 +225,8 @@ export default function AppShell({
                   <small>
                     {viewer?.role === "admin"
                       ? "Admin"
-                      : viewer?.role === "staff"
-                        ? "Staff"
+                      : viewer?.role === "user"
+                        ? "User"
                         : "User"}
                   </small>
                 </span>

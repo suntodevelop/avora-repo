@@ -191,8 +191,8 @@ export default function ProfileDialog({
                   value={
                     user.role === "admin"
                       ? "Admin"
-                      : user.role === "staff"
-                        ? "Staff"
+                      : user.role === "user"
+                        ? "User"
                         : "User"
                   }
                   disabled

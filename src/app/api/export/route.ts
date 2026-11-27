@@ -2,12 +2,11 @@ import ExcelJS from "exceljs";
 import { requireUser, visibleStore, HttpError } from "@/lib/auth";
 import { readStore } from "@/lib/db";
 import { employeeReport, filteredPosts, filteredChecks } from "@/lib/report";
+import { checkCoverage } from "@/lib/auto-page-check";
 
 export async function GET(request: Request) {
   try {
     const user = await requireUser();
-    if (user.role === "user")
-      throw new HttpError(403, "User chỉ được xem tổng số bài");
     const store = visibleStore(await readStore(), user);
     const params = new URL(request.url).searchParams;
     const workbook = new ExcelJS.Workbook();
@@ -28,7 +27,7 @@ export async function GET(request: Request) {
         posts: row.hasCounts ? row.posts : null,
         likes: row.likesKnown ? row.likes : null,
         comments: row.commentsKnown ? row.comments : null,
-        shares: row.metricsKnown ? row.shares : null,
+        shares: row.sharesKnown ? row.shares : null,
       }),
     );
     const detail = workbook.addWorksheet("Bài viết");
@@ -63,7 +62,7 @@ export async function GET(request: Request) {
         p.permalinkUrl,
         p.likesAvailable !== false ? p.likes : null,
         p.commentsAvailable !== false ? p.comments : null,
-        p.shares,
+        p.sharesAvailable !== false ? p.shares : null,
 
         p.status,
         p.note,
@@ -106,6 +105,43 @@ export async function GET(request: Request) {
         ]);
       });
       manual.columns.forEach((column) => (column.width = 24));
+    }
+    const coverage = (
+      await checkCoverage(store.fanpages.map((page) => page.id))
+    ).filter(
+      (check) =>
+        (!params.get("from") || check.date >= params.get("from")!) &&
+        (!params.get("to") || check.date <= params.get("to")!) &&
+        (!params.get("page") || check.fanpageId === params.get("page")) &&
+        (!params.get("employee") ||
+          store.fanpages.some(
+            (page) =>
+              page.id === check.fanpageId &&
+              page.employeeIds.includes(params.get("employee")!),
+          )),
+    );
+    if (coverage.length) {
+      const status = workbook.addWorksheet("Trạng thái check");
+      status.addRow([
+        "Ngày",
+        "Fanpage",
+        "Độ đầy đủ",
+        "Số bài đọc được",
+        "Thời điểm check UTC",
+        "Ghi chú",
+      ]);
+      for (const check of coverage)
+        status.addRow([
+          check.date,
+          store.fanpages.find((page) => page.id === check.fanpageId)?.name,
+          check.complete
+            ? "Đã đọc đủ"
+            : "Chưa đọc đủ / lỗi — không kết luận thiếu bài",
+          check.count,
+          check.checkedAt,
+          check.message,
+        ]);
+      status.columns.forEach((column) => (column.width = 28));
     }
     for (const s of workbook.worksheets) {
       s.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };

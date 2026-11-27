@@ -1,6 +1,6 @@
 import { requireUser, HttpError } from "@/lib/auth";
 import { readStore } from "@/lib/db";
-import { companyStore } from "@/lib/permissions";
+import { scopedStore } from "@/lib/permissions";
 import { employeeReport } from "@/lib/report";
 export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
@@ -8,7 +8,7 @@ export async function GET(request: Request) {
     const actor = await requireUser();
     const input = new URL(request.url).searchParams;
     const report = employeeReport(
-      companyStore(await readStore()),
+      scopedStore(await readStore(), actor),
       new URLSearchParams({
         from: input.get("from") || "",
         to: input.get("to") || "",

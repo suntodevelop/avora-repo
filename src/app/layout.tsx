@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
       shortcut: "/brand/favicon-avora-symbol-v2.ico",
     },
     title: user
-      ? `AVORA MEDIA - ${user.role === "admin" ? "Admin" : user.role === "staff" ? "Staff" : "User"}`
+      ? `AVORA MEDIA - ${user.role === "admin" ? "Admin" : "User"}`
       : "AVORA MEDIA",
     description:
       "Quản lý và theo dõi hiệu suất Facebook Fanpage của đội ngũ media",

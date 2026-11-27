@@ -19,6 +19,8 @@ import { todayVN, shiftDay, engagement } from "@/lib/time";
 import { employeeReport, filteredChecks, filteredPosts } from "@/lib/report";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import AutomaticPageCheck from "./automatic-page-check";
+import BrowserCheckDialog from "./browser-check-dialog";
 import FacebookSyncDialog from "./facebook-sync-dialog";
 import Management, { pageHref } from "./management";
 import DonutChart from "./donut-chart";
@@ -41,6 +43,12 @@ export default function Workspace({
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
+  const [browserCheckOpen, setBrowserCheckOpen] = useState(false);
+  const [autoCheckOpen, setAutoCheckOpen] = useState(false);
+  const [checkScope, setCheckScope] = useState<{
+    employee?: string;
+    page?: string;
+  }>({});
   const [from, setFrom] = useState(
     section === "posts" ? todayVN() : shiftDay(todayVN(), -6),
   );
@@ -178,6 +186,23 @@ export default function Workspace({
     posts.length +
     checks.reduce((sum, check) => sum + (check.postCount ?? 0), 0);
   const missing = checks.filter((check) => check.postCount === null).length;
+  const incomplete =
+    data?.pageChecks?.filter(
+      (check) =>
+        !check.complete &&
+        check.date >= from &&
+        check.date <= to &&
+        (!page || check.fanpageId === page) &&
+        (!employee ||
+          data.fanpages.some(
+            (p) => p.id === check.fanpageId && p.employeeIds.includes(employee),
+          )),
+    ) || [];
+  const countLabel = incomplete.length
+    ? totalPosts
+      ? `≥ ${num(totalPosts)}`
+      : "Chưa xác định"
+    : num(totalPosts);
   const totalEngagement = posts.reduce(
     (sum, post) => sum + engagement(post),
     0,
@@ -204,6 +229,17 @@ export default function Workspace({
   function choosePreset(value: string) {
     setPreset(value);
     if (value === "custom") return;
+    if (value === "week" || value === "month") {
+      const today = todayVN();
+      const mondayOffset = (new Date(today + "T12:00:00Z").getUTCDay() + 6) % 7;
+      setFrom(
+        value === "week"
+          ? shiftDay(today, -mondayOffset)
+          : today.slice(0, 7) + "-01",
+      );
+      setTo(today);
+      return;
+    }
     if (value === "latest") {
       const latest =
         [
@@ -232,14 +268,16 @@ export default function Workspace({
       <PageHeading
         title={
           section === "dashboard"
-            ? "Tổng quan hoạt động"
+            ? isAdmin
+              ? "Tổng quan hoạt động"
+              : "Tổng quan của tôi"
             : section === "posts"
               ? "Bài viết & số liệu đã check"
               : section === "staff"
                 ? "Fanpage của tôi"
                 : section === "users"
                   ? "Quản lý User"
-                  : "Quản lý bài đăng"
+                  : "Quản lý Fanpage"
         }
         description={
           section === "users"
@@ -248,10 +286,12 @@ export default function Workspace({
               ? isAdmin
                 ? "Quản lý toàn bộ nhân viên, Fanpage và Facebook phụ trách."
                 : "Thêm, sửa và cập nhật Fanpage được giao cho bạn."
-              : "Theo dõi dữ liệu công ty theo khoảng thời gian và người phụ trách."
+              : isAdmin
+                ? "Theo dõi dữ liệu công ty theo khoảng thời gian và người phụ trách."
+                : "Theo dõi Fanpage và bài đăng của bạn theo ngày, tuần, tháng."
         }
         actions={
-          !management || (isAdmin && section !== "users") ? (
+          isAdmin && section !== "users" ? (
             <>
               {!management && (
                 <a className="btn" href={`/api/export?${params}`}>
@@ -259,20 +299,66 @@ export default function Workspace({
                   Xuất Excel
                 </a>
               )}
-              {isAdmin && (
-                <button
-                  className="btn primary"
-                  disabled={busy}
-                  onClick={() => setSyncOpen(true)}
-                >
-                  <RefreshCw size={16} className={busy ? "spin" : ""} />
-                  {busy ? "Đang xử lý…" : "Đồng bộ Facebook"}
-                </button>
-              )}
+              <button
+                className="btn primary"
+                onClick={() => {
+                  setCheckScope({});
+                  setAutoCheckOpen(true);
+                }}
+                disabled={!data}
+              >
+                <ExternalLink size={16} />
+                Check Page
+              </button>
+              {isAdmin &&
+                data?.fanpages.some((p) => p.source === "facebook") && (
+                  <button
+                    className="btn"
+                    disabled={busy}
+                    onClick={() => setSyncOpen(true)}
+                  >
+                    <RefreshCw size={16} className={busy ? "spin" : ""} />
+                    {busy ? "Đang xử lý…" : "Đồng bộ API"}
+                  </button>
+                )}
             </>
           ) : undefined
         }
       />
+      {autoCheckOpen && data && (
+        <AutomaticPageCheck
+          data={data}
+          initialDate={from === to ? from : todayVN()}
+          initialEmployee={checkScope.employee}
+          initialPage={checkScope.page}
+          onClose={() => setAutoCheckOpen(false)}
+          onManual={() => {
+            setAutoCheckOpen(false);
+            setBrowserCheckOpen(true);
+          }}
+          onSaved={async (date) => {
+            await load();
+            setFrom(date);
+            setTo(date);
+            setPreset("custom");
+          }}
+        />
+      )}
+      {browserCheckOpen && data && (
+        <BrowserCheckDialog
+          data={data}
+          initialPage={page}
+          onClose={() => setBrowserCheckOpen(false)}
+          onSaved={async (date, pageId) => {
+            await load();
+            setFrom(date);
+            setTo(date);
+            setPage(pageId);
+            setPreset("custom");
+            setSearch("");
+          }}
+        />
+      )}
       {syncOpen && data && (
         <FacebookSyncDialog
           data={data}
@@ -312,7 +398,7 @@ export default function Workspace({
         </strong>
         <span>
           {data?.manualChecks.length
-            ? "Số liệu Excel được lưu riêng. Chưa có nội dung hoặc giờ đăng khi chưa kết nối Facebook API."
+            ? "Số liệu Excel được lưu riêng. Bài đọc tự động được lưu kèm chỉ số tại thời điểm kiểm tra; chỉ số chưa đọc được hiển thị —."
             : "Dữ liệu được hiển thị theo quyền truy cập của bạn."}
         </span>
       </div>
@@ -329,6 +415,8 @@ export default function Workspace({
               <option value="today">Hôm nay</option>
               <option value="yesterday">Hôm qua</option>
               <option value="7days">7 ngày qua</option>
+              <option value="week">Tuần này</option>
+              <option value="month">Tháng này</option>
               <option value="30days">30 ngày qua</option>
               <option value="custom">Tùy chọn</option>
             </Select>
@@ -378,6 +466,13 @@ export default function Workspace({
           </div>
         </div>
       )}
+      {!management && incomplete.length > 0 && (
+        <div className="mode-banner warning-banner" role="status">
+          Có {incomplete.length} lượt Page/ngày chưa đọc đủ hoặc gặp lỗi. Số bài
+          đang hiển thị là số đã ghi nhận, chưa kết luận thiếu bài. Chỉ số — là
+          chưa đọc được.
+        </div>
+      )}
       {!data ? (
         <div className="empty">
           {error ? (
@@ -390,6 +485,14 @@ export default function Workspace({
         </div>
       ) : management ? (
         <Management
+          onCheck={
+            isAdmin
+              ? (employee, page) => {
+                  setCheckScope({ employee, page });
+                  setAutoCheckOpen(true);
+                }
+              : undefined
+          }
           data={data}
           run={run}
           busy={busy}
@@ -406,7 +509,7 @@ export default function Workspace({
                     <FileText size={20} />
                   </div>
                   <div className="kpi-value">
-                    {num(totalPosts)}
+                    {countLabel}
                     <small>bài</small>
                   </div>
                   <p className="block">
@@ -558,7 +661,7 @@ export default function Workspace({
                             {row.commentsKnown ? num(row.comments) : "—"}
                           </td>
                           <td className="number">
-                            {row.metricsKnown ? num(row.shares) : "—"}
+                            {row.sharesKnown ? num(row.shares) : "—"}
                           </td>
                         </tr>
                       ))}
@@ -578,7 +681,7 @@ export default function Workspace({
                   <span className="eyebrow">KẾT QUẢ THEO BỘ LỌC</span>
                   <div className="filtered-count">
                     <strong data-testid="filtered-post-total">
-                      {num(totalPosts)}
+                      {countLabel}
                     </strong>
                     <span>bài đã ghi nhận</span>
                   </div>
@@ -650,6 +753,8 @@ export default function Workspace({
                       <option value="yesterday">Hôm qua</option>
                       <option value="7days">7 ngày qua</option>
                       <option value="30days">30 ngày qua</option>
+                      <option value="week">Tuần này</option>
+                      <option value="month">Tháng này</option>
                       <option value="custom">Tùy chọn</option>
                     </Select>
                   </div>

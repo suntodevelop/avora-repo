@@ -48,7 +48,7 @@ export function createMockData(): Store {
         id: `user-${i + 1}`,
         name,
         email: `nv${i + 1}@media.local`,
-        role: "staff" as const,
+        role: "user" as const,
         passwordHash: hashPassword("Demo@12345"),
       }),
     ),

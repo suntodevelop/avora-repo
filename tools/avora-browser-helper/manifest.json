@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "AVORA · Check Facebook",
+  "version": "1.0.0",
+  "description": "Ghi nhận bài đang hiển thị trên Facebook để kiểm tra trong AVORA, không dùng Graph API.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "action": {"default_popup": "popup.html", "default_title": "AVORA · Lấy bài đang hiển thị"}
+}

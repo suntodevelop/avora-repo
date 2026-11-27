@@ -29,7 +29,7 @@ const fixture = (): Store => ({
       id: "staff",
       name: "Nhân viên",
       email: "test@example.com",
-      role: "staff",
+      role: "user",
       passwordHash: "",
     },
   ],

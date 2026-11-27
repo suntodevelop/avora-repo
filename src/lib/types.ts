@@ -2,7 +2,7 @@ export type User = {
   id: string;
   name: string;
   email: string;
-  role: "admin" | "staff" | "user";
+  role: "admin" | "user";
   passwordHash: string;
   phone?: string;
   address?: string;
@@ -55,11 +55,13 @@ export type Post = {
   likes: number;
   likesAvailable?: boolean;
   commentsAvailable?: boolean;
+  sharesAvailable?: boolean;
   comments: number;
   shares: number;
   attribution: string;
   status: "pending" | "approved" | "flagged";
   note: string;
+  lastCheckedAt?: string | null;
 };
 export type Store = {
   users: User[];
@@ -69,6 +71,16 @@ export type Store = {
   settings: { companyWide: boolean; cronEnabled: boolean };
 };
 export type PublicUser = Omit<User, "passwordHash">;
+export type PageCheckCoverage = {
+  fanpageId: string;
+  date: string;
+  runId: string;
+  status: string;
+  complete: boolean;
+  count: number | null;
+  checkedAt: string;
+  message: string;
+};
 export type Snapshot = {
   viewer: PublicUser;
   users: PublicUser[];
@@ -77,6 +89,7 @@ export type Snapshot = {
   manualChecks: ManualCheck[];
   settings: Store["settings"];
   mode: string;
+  pageChecks?: PageCheckCoverage[];
 };
 export type CountSummary = {
   viewer: Pick<User, "id" | "name" | "role">;

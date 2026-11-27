@@ -58,7 +58,7 @@ export function refreshChecklist(store: Store, source: SourceWorkbook) {
     const matches = store.users.filter(
       (user) => key(user.name) === key(employee),
     );
-    if (matches.length > 1 || matches.some((user) => user.role !== "staff"))
+    if (matches.length > 1 || matches.some((user) => user.role !== "user"))
       throw new Error(
         `Tên nhân viên không duy nhất hoặc sai role: ${employee}`,
       );
@@ -68,7 +68,7 @@ export function refreshChecklist(store: Store, source: SourceWorkbook) {
       user = {
         id,
         name: employee,
-        role: "staff",
+        role: "user",
         email: `staff.${digest(key(employee))}@avora.local`,
         passwordHash: hashPassword("Avora@12345"),
       };

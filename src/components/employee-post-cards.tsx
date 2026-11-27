@@ -237,6 +237,18 @@ function EmployeeCard({
                               }).format(new Date(post.createdTime))}
                             </small>
                           )}
+                          {post?.lastCheckedAt && (
+                            <small className="block">
+                              Check:{" "}
+                              {new Intl.DateTimeFormat("vi-VN", {
+                                timeZone: "Asia/Ho_Chi_Minh",
+                                day: "2-digit",
+                                month: "2-digit",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              }).format(new Date(post.lastCheckedAt))}
+                            </small>
+                          )}
                         </td>
                         <td>
                           {fanpage && pageHref(fanpage) ? (
@@ -295,7 +307,9 @@ function EmployeeCard({
                               : "—"}
                         </td>
                         <td className="number">
-                          {post ? num(post.shares) : "—"}
+                          {post && post.sharesAvailable !== false
+                            ? num(post.shares)
+                            : "—"}
                         </td>
                         <td>
                           {check ? (

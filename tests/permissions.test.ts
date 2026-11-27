@@ -56,11 +56,9 @@ test("Staff cannot manage another employee Page even with companyWide enabled", 
   assert.equal(canManagePage(staff, store.fanpages[1]), false);
   assert.equal(canManagePage(staff, store.fanpages[0]), true);
   assert.equal(canManagePage(store.users[0], store.fanpages[1]), true);
-  assert.equal(scopedStore(store, { ...staff, role: "user" }).posts.length, 0);
-  assert.equal(
-    scopedStore(store, { ...staff, role: "user" }).fanpages.length,
-    0,
-  );
+  assert.ok(scope.fanpages.length > 0);
+  assert.deepEqual(scope.users.map(user => user.id), [staff.id]);
+  assert.ok(!scope.posts.some(post => !scope.fanpages.some(page => page.id === post.fanpageId)));
 });
 test("Excel import handles merged ownership, unknown counts, missing links and orphan rows without inventing posts", () => {
   const store = createMockData();

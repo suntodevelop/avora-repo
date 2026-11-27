@@ -6,7 +6,7 @@ import type { SourceWorkbook } from "../src/lib/import-avora";
 const user = {
   id: "staff",
   name: "Nhân viên",
-  role: "staff" as const,
+  role: "user" as const,
   email: "staff@example.com",
   passwordHash: "unchanged",
 };

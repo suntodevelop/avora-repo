@@ -3,7 +3,7 @@ import type { Fanpage, Store, User } from "./types";
 export function canManagePage(actor: User, page: Fanpage) {
   return (
     actor.role === "admin" ||
-    (actor.role === "staff" && page.employeeIds.includes(actor.id))
+    (actor.role === "user" && page.employeeIds.includes(actor.id))
   );
 }
 export function companyStore(store: Store): Store {
@@ -23,8 +23,6 @@ export function companyStore(store: Store): Store {
 export function scopedStore(store: Store, actor: User): Store {
   const company = companyStore(store);
   if (actor.role === "admin") return company;
-  if (actor.role === "user")
-    return { ...company, users: [], fanpages: [], posts: [], manualChecks: [] };
   const fanpages = company.fanpages.filter((page) =>
     page.employeeIds.includes(actor.id),
   );
@@ -33,18 +31,12 @@ export function scopedStore(store: Store, actor: User): Store {
   const manualChecks = company.manualChecks.filter((check) =>
     ids.has(check.fanpageId),
   );
-  const people = new Set([
-    actor.id,
-    ...fanpages.flatMap((page) => page.employeeIds),
-    ...posts.map((post) => post.employeeId),
-    ...manualChecks.map((check) => check.employeeId),
-  ]);
   return {
     ...company,
     fanpages,
     posts,
     manualChecks,
-    users: company.users.filter((user) => people.has(user.id)),
+    users: company.users.filter((user) => user.id === actor.id),
   };
 }
 export function userProtectionError(

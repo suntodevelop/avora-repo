@@ -47,32 +47,65 @@ function matches(
 }
 export function filteredChecks(
   store: Pick<Snapshot, "fanpages"> &
-    Partial<Pick<Snapshot, "users">> & { manualChecks?: ManualCheck[] },
+    Partial<Pick<Snapshot, "users" | "posts">> & {
+      manualChecks?: ManualCheck[];
+    },
   params: URLSearchParams,
 ) {
-  return (store.manualChecks || []).filter((check) => {
-    const page = store.fanpages.find((page) => page.id === check.fanpageId);
-    // A complete Facebook sync supersedes the imported Page totals. Keep the
-    // source checks for provenance, but do not count them a second time.
-    return (
-      page &&
-      !(page.source === "facebook" && dateSynced(page, check.date)) &&
-      matches(check.date, check.employeeId, check.fanpageId, params) &&
-      matchesSearch(
-        [
-          page.name,
-          page.managerFacebookName,
-          page.topic,
-          page.trackingStatus,
-          check.note,
-          store.users?.find((user) => user.id === check.employeeId)?.name,
-        ]
-          .filter(Boolean)
-          .join(" "),
-        params.get("q") || "",
-      )
-    );
-  });
+  return (store.manualChecks || [])
+    .filter((check) => {
+      const page = store.fanpages.find((page) => page.id === check.fanpageId);
+      // A complete Facebook sync supersedes the imported Page totals. Keep the
+      // source checks for provenance, but do not count them a second time.
+      return (
+        page &&
+        (["browser-review", "browser-auto"].includes(check.sourceFile) ||
+          !(store.manualChecks || []).some(
+            (c) =>
+              ["browser-review", "browser-auto"].includes(c.sourceFile) &&
+              c.fanpageId === check.fanpageId &&
+              c.date === check.date,
+          )) &&
+        !(page.source === "facebook" && dateSynced(page, check.date)) &&
+        matches(check.date, check.employeeId, check.fanpageId, params) &&
+        matchesSearch(
+          [
+            page.name,
+            page.managerFacebookName,
+            page.topic,
+            page.trackingStatus,
+            check.note,
+            store.users?.find((user) => user.id === check.employeeId)?.name,
+          ]
+            .filter(Boolean)
+            .join(" "),
+          params.get("q") || "",
+        )
+      );
+    })
+    .map((check) => ({
+      ...check,
+      postCount:
+        check.postCount === null
+          ? null
+          : Math.max(
+              0,
+              check.postCount -
+                (store.posts || []).filter(
+                  (p) =>
+                    p.fanpageId === check.fanpageId &&
+                    p.postDate === check.date &&
+                    (["browser-review", "browser-auto"].includes(
+                      check.sourceFile,
+                    ) ||
+                      p.id.startsWith("browser:")) &&
+                    (["browser-review", "browser-auto"].includes(
+                      check.sourceFile,
+                    ) ||
+                      p.employeeId === check.employeeId),
+                ).length,
+            ),
+    }));
 }
 export function employeeReport(store: ReportData, params: URLSearchParams) {
   const posts = filteredPosts(store, params),
@@ -125,6 +158,8 @@ export function employeeReport(store: ReportData, params: URLSearchParams) {
           own.length > 0 && own.every((p) => p.likesAvailable !== false),
         commentsKnown:
           own.length > 0 && own.every((p) => p.commentsAvailable !== false),
+        sharesKnown:
+          own.length > 0 && own.every((p) => p.sharesAvailable !== false),
         hasCounts:
           own.length > 0 ||
           manual.some((check) => check.postCount !== null) ||
