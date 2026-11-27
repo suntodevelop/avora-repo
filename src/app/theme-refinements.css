@@ -66,6 +66,13 @@
   gap: 5px;
   align-items: center;
 }
+.calendar-popover-portal {
+  position: fixed;
+  width: min(306px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  z-index: 1100;
+}
 .calendar-target > button:not(.icon-btn) {
   padding: 8px 14px;
   font-size: 12px;
