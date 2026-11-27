@@ -11,9 +11,9 @@ import {
 import Brand from "@/components/brand";
 import { AppearanceControl } from "@/components/appearance";
 export default function Login({
-  demoEnabled = false,
+  demoAccounts = [],
 }: {
-  demoEnabled?: boolean;
+  demoAccounts?: { role: string; email: string; password: string }[];
 }) {
   const [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
@@ -119,29 +119,24 @@ export default function Login({
             {busy ? "Đang đăng nhập…" : "Đăng nhập"}
             <ArrowRight size={17} />
           </button>
-          {demoEnabled && (
+          {demoAccounts.length > 0 && (
             <div className="demo-logins">
               <strong>Tài khoản kiểm thử local</strong>
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail("admin@media.local");
-                  setPassword("Demo@12345");
-                }}
-              >
-                <b>Admin</b>
-                <span>admin@media.local · Demo@12345</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail("minh.nhat@avora.local");
-                  setPassword("Avora@12345");
-                }}
-              >
-                <b>User</b>
-                <span>minh.nhat@avora.local · Avora@12345</span>
-              </button>
+              {demoAccounts.map((account) => (
+                <button
+                  key={account.role}
+                  type="button"
+                  onClick={() => {
+                    setEmail(account.email);
+                    setPassword(account.password);
+                  }}
+                >
+                  <b>{account.role}</b>
+                  <span>
+                    {account.email} · {account.password}
+                  </span>
+                </button>
+              ))}
             </div>
           )}
           <small>
